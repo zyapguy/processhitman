@@ -122,7 +122,7 @@ void LoadCheckboxStates() {
 void CreateUI(GtkWidget *window) {
     GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 5);
 
-    GtkWidget *label = gtk_label_new("Process Hitman by zyapguy");
+    GtkWidget *label = gtk_label_new("Process Hitman by zyap");
     gtk_box_pack_start(GTK_BOX(vbox), label, FALSE, FALSE, 0);
 
     checkbox1 = gtk_check_button_new_with_label("Open on startup");
