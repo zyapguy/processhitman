@@ -17,6 +17,9 @@
 #define ID_CHECKBOX2 102
 #define ID_CHECKBOX3 103
 
+#define WINDOW_CLIENT_WIDTH 380
+#define WINDOW_CLIENT_HEIGHT 244
+
 
 bool hookEnabled = false;
 
@@ -30,6 +33,41 @@ HBRUSH hbrBkgnd;
 HFONT hLargeFont;
 HFONT hSmallFont;
 bool buttonToggled = false;
+
+// Screen DPI. 96 is 100% scale
+int dpi = 96;
+
+int Scale(int value)
+{
+    return MulDiv(value, dpi, 96);
+}
+
+// Use the OS's font for the UI elements.
+void CreateUIFonts()
+{
+    LOGFONT bodyFont = {};
+    NONCLIENTMETRICS ncm = {};
+    ncm.cbSize = sizeof(ncm);
+
+    if (SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0))
+    {
+        bodyFont = ncm.lfMessageFont;
+    }
+    else
+    {
+        bodyFont.lfHeight = -MulDiv(9, dpi, 72);
+        bodyFont.lfWeight = FW_NORMAL;
+        bodyFont.lfCharSet = DEFAULT_CHARSET;
+        strcpy(bodyFont.lfFaceName, "Segoe UI");
+    }
+    hSmallFont = CreateFontIndirect(&bodyFont);
+
+    // Bold
+    LOGFONT titleFont = bodyFont;
+    titleFont.lfHeight = -MulDiv(15, dpi, 72);
+    titleFont.lfWeight = FW_SEMIBOLD;
+    hLargeFont = CreateFontIndirect(&titleFont);
+}
 
 DWORD GetProcessIdOfActiveWindow()
 {
@@ -81,7 +119,9 @@ void AddTrayIcon(HWND hwnd) {
     nid.uID = TRAY_ICON_ID;
     nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     nid.uCallbackMessage = WM_TRAYICON;
-    nid.hIcon = LoadIcon(NULL, IDI_APPLICATION);
+
+    nid.hIcon = (HICON)LoadImage(GetModuleHandle(NULL), MAKEINTRESOURCE(IDI_MYICON), IMAGE_ICON,
+                                 GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED);
     strcpy(nid.szTip, "Process Hitman");
 
     Shell_NotifyIcon(NIM_ADD, &nid);
@@ -203,31 +243,34 @@ void LoadCheckboxStates() {
 
 // Creates the UI
 void CreateUIElements(HWND hwnd) {
+    const int margin = Scale(24);
+    const int contentWidth = Scale(WINDOW_CLIENT_WIDTH) - 2 * margin;
+
     // The texts
-    hwndLargeText = CreateWindowEx(0, "STATIC", "Process Hitman by zyapguy", WS_CHILD | WS_VISIBLE | SS_CENTER,
-                                   0, 20, 400, 40, hwnd, NULL, NULL, NULL);
+    hwndLargeText = CreateWindowEx(0, "STATIC", "Process Hitman by zyap", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX,
+                                   margin, Scale(20), contentWidth, Scale(30), hwnd, NULL, NULL, NULL);
     SendMessage(hwndLargeText, WM_SETFONT, (WPARAM)hLargeFont, TRUE); // Apply large font
 
-    hwndSmallText = CreateWindowEx(0, "STATIC", "Press Ctrl+T to hide to tray.", WS_CHILD | WS_VISIBLE | SS_CENTER,
-                                   50, 50, 300, 20, hwnd, NULL, NULL, NULL);
-    SendMessage(hwndSmallText, WM_SETFONT, (WPARAM)hSmallFont, TRUE); // Apply large font
+    hwndSmallText = CreateWindowEx(0, "STATIC", "Press Ctrl+T to hide to tray.", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX,
+                                   margin, Scale(52), contentWidth, Scale(20), hwnd, NULL, NULL, NULL);
+    SendMessage(hwndSmallText, WM_SETFONT, (WPARAM)hSmallFont, TRUE);
 
     // Checkboxes
-    hwndCheckbox1 = CreateWindowEx(0, "BUTTON", "Open on startup", WS_VISIBLE | WS_CHILD | BS_CHECKBOX,
-                                   50, 70, 300, 20, hwnd, (HMENU)ID_CHECKBOX1, NULL, NULL);
-    hwndCheckbox2 = CreateWindowEx(0, "BUTTON", "Start hidden", WS_VISIBLE | WS_CHILD | BS_CHECKBOX,
-                                   50, 100, 300, 20, hwnd, (HMENU)ID_CHECKBOX2, NULL, NULL);
-    hwndCheckbox3 = CreateWindowEx(0, "BUTTON", "Enable on start", WS_VISIBLE | WS_CHILD | BS_CHECKBOX,
-                                   50, 130, 300, 20, hwnd, (HMENU)ID_CHECKBOX3, NULL, NULL);
+    hwndCheckbox1 = CreateWindowEx(0, "BUTTON", "Open on startup", WS_TABSTOP | WS_VISIBLE | WS_CHILD | BS_CHECKBOX,
+                                   margin, Scale(88), contentWidth, Scale(24), hwnd, (HMENU)ID_CHECKBOX1, NULL, NULL);
+    hwndCheckbox2 = CreateWindowEx(0, "BUTTON", "Start hidden", WS_TABSTOP | WS_VISIBLE | WS_CHILD | BS_CHECKBOX,
+                                   margin, Scale(116), contentWidth, Scale(24), hwnd, (HMENU)ID_CHECKBOX2, NULL, NULL);
+    hwndCheckbox3 = CreateWindowEx(0, "BUTTON", "Enable on start", WS_TABSTOP | WS_VISIBLE | WS_CHILD | BS_CHECKBOX,
+                                   margin, Scale(144), contentWidth, Scale(24), hwnd, (HMENU)ID_CHECKBOX3, NULL, NULL);
 
-    SendMessage(hwndCheckbox1, WM_SETFONT, (WPARAM)GetStockObject(DEFAULT_GUI_FONT), TRUE);
-    SendMessage(hwndCheckbox2, WM_SETFONT, (WPARAM)GetStockObject(DEFAULT_GUI_FONT), TRUE);
-    SendMessage(hwndCheckbox3, WM_SETFONT, (WPARAM)GetStockObject(DEFAULT_GUI_FONT), TRUE);
+    SendMessage(hwndCheckbox1, WM_SETFONT, (WPARAM)hSmallFont, TRUE);
+    SendMessage(hwndCheckbox2, WM_SETFONT, (WPARAM)hSmallFont, TRUE);
+    SendMessage(hwndCheckbox3, WM_SETFONT, (WPARAM)hSmallFont, TRUE);
 
     // Button
     hwndButton = CreateWindowEx(0, "BUTTON", "Enable Alt+F5", WS_TABSTOP | WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON,
-                                150, 180, 100, 30, hwnd, (HMENU)ID_BUTTON, (HINSTANCE)GetWindowLongPtr(hwnd, GWLP_HINSTANCE), NULL);
-    SendMessage(hwndButton, WM_SETFONT, (WPARAM)GetStockObject(DEFAULT_GUI_FONT), TRUE);
+                                margin, Scale(188), Scale(130), Scale(32), hwnd, (HMENU)ID_BUTTON, (HINSTANCE)GetWindowLongPtr(hwnd, GWLP_HINSTANCE), NULL);
+    SendMessage(hwndButton, WM_SETFONT, (WPARAM)hSmallFont, TRUE);
 
     // Load the saved checkbox states
     LoadCheckboxStates();
@@ -240,18 +283,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
             // Create a brush for the background
             hbrBkgnd = CreateSolidBrush(GetSysColor(COLOR_WINDOW));
 
-            // Create a large font
-            hLargeFont = CreateFont(
-                28, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, ANSI_CHARSET,
-                OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
-                DEFAULT_PITCH | FF_SWISS, "Arial");
-
-            // Create a smaller font
-            // also I find it hilarious that the font weight is DONTCARE. I think its default, but there is also NORMAL
-            hSmallFont = CreateFont(
-                16, 0, 0, 0, FW_DONTCARE, FALSE, FALSE, FALSE, ANSI_CHARSET,
-                OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
-                DEFAULT_PITCH | FF_SWISS, "Arial");
+            CreateUIFonts();
 
             CreateUIElements(hwnd); // Create the UI elements when the window is created
             break;
@@ -259,6 +291,11 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
         case WM_CTLCOLORSTATIC:
             // Set background color of things to match the window's background
             SetBkMode((HDC)wParam, TRANSPARENT);  // Make text background transparent
+            // Make hint text grey
+            if ((HWND)lParam == hwndSmallText)
+            {
+                SetTextColor((HDC)wParam, GetSysColor(COLOR_GRAYTEXT));
+            }
             return (LRESULT)hbrBkgnd;
 
         case WM_TRAYICON:
@@ -297,6 +334,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
             // Cleanup
             RemoveTrayIcon();
             DeleteObject(hLargeFont);
+            DeleteObject(hSmallFont);
             DeleteObject(hbrBkgnd);
             PostQuitMessage(0);
             break;
@@ -309,25 +347,42 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
     const char CLASS_NAME[] = "ProcessHitman";
-    WNDCLASS wc = {};
+    // Read the screens DPI
+    HDC screenDC = GetDC(NULL);
+    dpi = GetDeviceCaps(screenDC, LOGPIXELSY);
+    ReleaseDC(NULL, screenDC);
+
+    WNDCLASSEX wc = {};
+    wc.cbSize = sizeof(wc);
     wc.lpfnWndProc = WindowProc;
     wc.hInstance = hInstance;
     wc.lpszClassName = CLASS_NAME;
+    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
     wc.hbrBackground = (HBRUSH)(COLOR_WINDOW+1); // Set window background color
-    wc.hIcon = LoadIcon(hInstance, MAKEINTRESOURCE(IDI_MYICON)); // Use the custom icon instead of the default one
-    RegisterClass(&wc);
+    wc.hIcon = (HICON)LoadImage(hInstance, MAKEINTRESOURCE(IDI_MYICON), IMAGE_ICON,
+                                GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), 0);
+    wc.hIconSm = (HICON)LoadImage(hInstance, MAKEINTRESOURCE(IDI_MYICON), IMAGE_ICON,
+                                  GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0);
+    RegisterClassEx(&wc);
+
+    // Make window fixed-size
+    const DWORD windowStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+
+    // Work out the outer window size needed for the client area we want
+    RECT windowRect = { 0, 0, Scale(WINDOW_CLIENT_WIDTH), Scale(WINDOW_CLIENT_HEIGHT) };
+    AdjustWindowRect(&windowRect, windowStyle, FALSE);
 
     int screenWidth = GetSystemMetrics(SM_CXSCREEN);
     int screenHeight = GetSystemMetrics(SM_CYSCREEN);
 
-    int windowWidth = 400;
-    int windowHeight = 250;
+    int windowWidth = windowRect.right - windowRect.left;
+    int windowHeight = windowRect.bottom - windowRect.top;
 
     int windowPosX = (screenWidth - windowWidth) / 2;
     int windowPosY = (screenHeight - windowHeight) / 2;
 
     // Create the window
-    hwnd = CreateWindowEx(0, CLASS_NAME, "Process Hitman | Alt + F5 to kill processes", WS_OVERLAPPEDWINDOW,
+    hwnd = CreateWindowEx(0, CLASS_NAME, "Process Hitman | Alt + F5 to kill processes", windowStyle,
                           windowPosX, windowPosY, windowWidth, windowHeight,
                           NULL, NULL, hInstance, NULL);
 
