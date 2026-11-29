@@ -1,5 +1,5 @@
 @echo off
-setlocal enabledelayedexpansion
+setlocal
 
 :: Configuration
 set "OUTPUT=ProcessHitman.exe"
@@ -10,14 +10,15 @@ set "RESOURCE_OBJ=resources.o"
 :: Compiler flags
 set "CXXFLAGS=-O2 -Wall -Wextra -std=c++11"
 set "LINKFLAGS=-static -static-libgcc -static-libstdc++"
-set "WINFLAGS=-mwindows -municode"
+set "WINFLAGS=-mwindows"
 
 :: Colors
-set "RED=[91m"
-set "GREEN=[92m"
-set "YELLOW=[93m"
-set "BLUE=[94m"
-set "RESET=[0m"
+for /f %%a in ('echo prompt $E ^| cmd') do set "ESC=%%a"
+set "RED=%ESC%[91m"
+set "GREEN=%ESC%[92m"
+set "YELLOW=%ESC%[93m"
+set "BLUE=%ESC%[94m"
+set "RESET=%ESC%[0m"
 
 :: Title
 title Process Hitman Build Script
@@ -112,8 +113,8 @@ echo.
 echo %RED%=================================%RESET%
 echo %RED%  Build Process Failed           %RESET%
 echo %RED%=================================%RESET%
+pause
 exit /b 1
 
 :end
 endlocal
-pause
